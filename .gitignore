@@ -1,0 +1,6 @@
+node_modules/
+.env
+Bundle-ledgger/
+Bundle-ledgger.zip
+address-translator.js
+run-japanese-batch.js
