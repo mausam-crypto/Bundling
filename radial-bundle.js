@@ -1675,6 +1675,7 @@ app.post("/test-order/:orderId", async (req, res) => {
    if (changes.length === 0) {
      return res.status(200).json({
        success: true,
+       modified: false,
        testMode: true,
        message: "No mapped bundle variants found. No changes made.",
      });
@@ -1803,6 +1804,9 @@ app.post("/test-order/:orderId", async (req, res) => {
 
    return res.status(200).json({
      success: true,
+
+
+     modified: true,
 
 
      testMode: true,
