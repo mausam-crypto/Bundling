@@ -113,38 +113,40 @@ function getNumericId(gid) {
 }
 
 // ============================================================
-// TODAY'S DATE RANGE
+// LOOKBACK DATE RANGE
 // ============================================================
 //
-// "Same day" = order created_at falls within the current calendar
-// day (UTC). Only today's orders are scanned - anything older is
-// left alone, even if it still matches every other criterion.
+// Orders created within the last LOOKBACK_DAYS days are scanned, not
+// just today's - an order that was missed on its creation day (e.g.
+// it wasn't tagged/unfulfilled yet when that day's runs happened)
+// stays eligible until it's processed or falls outside the window.
 //
 // ============================================================
 
-function getTodayDateRangeQuery() {
-  const now = new Date();
-  const startOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const startOfNextDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000);
+const LOOKBACK_DAYS = 7;
 
-  return `created_at:>='${startOfDay.toISOString()}' AND created_at:<'${startOfNextDay.toISOString()}'`;
+function getLookbackDateRangeQuery() {
+  const cutoff = new Date(Date.now() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
+
+  return `created_at:>='${cutoff.toISOString()}'`;
 }
 
 // ============================================================
 // FIND CANDIDATE ORDERS
 // ============================================================
 //
-// Pulls today's orders carrying one of the bundling tags that are
-// still unfulfilled or only partially fulfilled. Country is not part
-// of the Shopify search query (country-name matching is unreliable
-// across locales) - it's filtered client-side against
-// TARGET_COUNTRY_CODES using the shipping address's ISO code.
+// Pulls recent orders (last LOOKBACK_DAYS days) carrying one of the
+// bundling tags that are still unfulfilled or only partially
+// fulfilled. Country is not part of the Shopify search query
+// (country-name matching is unreliable across locales) - it's
+// filtered client-side against TARGET_COUNTRY_CODES using the
+// shipping address's ISO code.
 //
 // ============================================================
 
 async function fetchCandidateOrders() {
   const tagFilter = TARGET_TAGS.map((tag) => `tag:'${tag}'`).join(" OR ");
-  const searchQuery = `(${tagFilter}) AND (fulfillment_status:unfulfilled OR fulfillment_status:partial) AND (${getTodayDateRangeQuery()})`;
+  const searchQuery = `(${tagFilter}) AND (fulfillment_status:unfulfilled OR fulfillment_status:partial) AND (${getLookbackDateRangeQuery()})`;
 
   const query = `
     query FindCandidateOrders($query: String!, $cursor: String) {
@@ -361,12 +363,12 @@ console.log("========================================");
 console.log(`Target countries: ${TARGET_COUNTRY_CODES.join(", ")}`);
 console.log(`Target tags: ${TARGET_TAGS.join(", ")}`);
 console.log(`Bundling server: ${BUNDLE_SERVER_URL}`);
-console.log("Only scans orders created today - older orders are never touched.");
+console.log(`Only scans orders created in the last ${LOOKBACK_DAYS} days - older orders are never touched.`);
 console.log(`Slack tracking: ${SLACK_WEBHOOK_URL ? "enabled (successes only)" : "disabled (SLACK_WEBHOOK_URL not set)"}`);
 if (TEST_ORDER_NAMES.length > 0) {
   console.log(`TEST OVERRIDE ACTIVE: only processing ${TEST_ORDER_NAMES.join(", ")}`);
 } else {
-  console.log("Running full automatic scan - will act on any matching live order created today.");
+  console.log(`Running full automatic scan - will act on any matching live order from the last ${LOOKBACK_DAYS} days.`);
 }
 
 runScan().then(() => process.exit(0));
