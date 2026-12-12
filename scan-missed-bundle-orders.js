@@ -42,7 +42,7 @@ const TARGET_COUNTRY_CODES = [
 // Orders are tagged with one of these once they're queued for bundling.
 // If an order still carries the tag AND is unfulfilled/partially
 // fulfilled, bundling was likely missed or left incomplete.
-const TARGET_TAGS = ["Radial_Ready", "Simple Bundles - Bundle Order"];
+const TARGET_TAGS = ["Radial_Ready"];
 
 const DELAY_BETWEEN_ORDERS_MS = 1000;
 const MAX_ORDERS_PER_SCAN = 250;

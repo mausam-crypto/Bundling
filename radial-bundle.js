@@ -35,7 +35,7 @@ const TEST_MODE = false;
 // Only orders carrying one of these tags may be processed. This is
 // the gate that keeps this endpoint from editing an arbitrary live
 // order - it must match scan-missed-bundle-orders.js's TARGET_TAGS.
-const TARGET_TAGS = ["Radial_Ready", "Simple Bundles - Bundle Order"];
+const TARGET_TAGS = ["Radial_Ready"];
 
 
 // Shared secret required on every request once this is reachable
